@@ -28,4 +28,10 @@ public class AuthController {
     public LoginResponse login(@Valid @RequestBody LoginRequest solicitud) {
         return tokens.emitir(usuarios.autenticar(solicitud));
     }
+
+    @PostMapping("/recuperar")
+    public ResponseEntity<Void> recuperar(@Valid @RequestBody RecuperarRequest solicitud) {
+        usuarios.recuperar(solicitud);
+        return ResponseEntity.noContent().build();
+    }
 }

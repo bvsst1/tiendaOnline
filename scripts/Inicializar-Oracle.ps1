@@ -23,14 +23,21 @@ $estadoOracle = docker inspect --format '{{.State.Running}} {{.Config.Image}}' t
 if ($LASTEXITCODE -eq 0 -and $estadoOracle -eq 'true container-registry.oracle.com/database/free:23.9.0.0-lite') {
     Write-Host 'Se utiliza la instancia Oracle 23ai que ya está ejecutándose.'
 } else {
-    docker compose up -d
+    docker compose up -d oracle
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo iniciar Oracle. Comprueba Docker Desktop y el puerto 1521.' }
 }
 Write-Host 'Esperando a que Oracle esté listo...'
 $listo = $false
+$comprobarOracle = @'
+WHENEVER SQLERROR EXIT SQL.SQLCODE
+SET HEADING OFF FEEDBACK OFF ECHO OFF
+SELECT open_mode FROM v$pdbs WHERE name='FREEPDB1';
+EXIT
+'@
 for ($intento = 0; $intento -lt 450; $intento++) {
-    $logs = docker logs tienda-semana2-oracle 2>&1 | Out-String
-    if ($logs.Contains('DATABASE IS READY TO USE!')) { $listo = $true; break }
+    $estadoPdb = $comprobarOracle | docker exec -i tienda-semana2-oracle sqlplus -s / as sysdba 2>&1 | Out-String
+    if ($LASTEXITCODE -eq 0 -and $estadoPdb -match 'READ WRITE') { $listo = $true; break }
+    $logs = docker logs --tail=40 tienda-semana2-oracle 2>&1 | Out-String
     if ($logs.Contains('DATABASE SETUP WAS NOT SUCCESSFUL!')) {
         throw 'Oracle no pudo iniciar. Revisa docker logs tienda-semana2-oracle antes de continuar.'
     }
@@ -99,4 +106,9 @@ EXIT
         Write-Host "La tabla $tipo ya existe; se conservan sus datos."
     }
 }
+$migracion = Get-Content -LiteralPath 'database/04_recuperacion.sql' -Raw
+$carga = "WHENEVER SQLERROR EXIT SQL.SQLCODE`nCONNECT $env:USUARIOS_DB_USER/`"$env:USUARIOS_DB_PASSWORD`"@FREEPDB1`n$migracion`nEXIT"
+$carga | docker exec -i tienda-semana2-oracle sqlplus -s /nolog
+if ($LASTEXITCODE -ne 0) { throw 'Error aplicando 04_recuperacion.sql.' }
+
 Write-Host 'Oracle listo: localhost:1521/FREEPDB1. Se crearon tres usuarios y cinco productos en una instalación nueva.'

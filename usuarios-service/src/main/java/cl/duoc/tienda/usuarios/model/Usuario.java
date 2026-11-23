@@ -1,6 +1,7 @@
 package cl.duoc.tienda.usuarios.model;
 
 import jakarta.persistence.*;
+import java.time.Instant;
 
 @Entity
 @Table(name = "usuarios")
@@ -22,6 +23,25 @@ public class Usuario {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Rol rol;
+
+    @Column(name = "recuperacion_hash", length = 64)
+    private String recuperacionHash;
+
+    @Column(name = "recuperacion_expira")
+    private Instant recuperacionExpira;
+
+    public void prepararRecuperacion(String hash, Instant expira) {
+        recuperacionHash = hash;
+        recuperacionExpira = expira;
+    }
+
+    public String getRecuperacionHash() { return recuperacionHash; }
+    public Instant getRecuperacionExpira() { return recuperacionExpira; }
+
+    public void invalidarRecuperacion() {
+        recuperacionHash = null;
+        recuperacionExpira = null;
+    }
 
     public Long getId() { return id; }
     public String getNombre() { return nombre; }

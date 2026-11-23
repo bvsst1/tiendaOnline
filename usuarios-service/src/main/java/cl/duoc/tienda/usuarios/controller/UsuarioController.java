@@ -23,6 +23,21 @@ public class UsuarioController {
         return service.obtener(Long.valueOf(jwt.getSubject()));
     }
 
+    @PutMapping("/me")
+    public UsuarioResponse modificarPerfil(@AuthenticationPrincipal Jwt jwt,
+                                          @Valid @RequestBody PerfilRequest solicitud) {
+        return service.modificarPerfil(Long.valueOf(jwt.getSubject()), solicitud);
+    }
+
+    @PostMapping("/{id}/recuperacion")
+    public ResponseEntity<CodigoRecuperacionResponse> emitirCodigo(@PathVariable Long id,
+                                                                    @AuthenticationPrincipal Jwt jwt) {
+        return service.emitirCodigo(id, Long.valueOf(jwt.getSubject()))
+                .map(codigo -> ResponseEntity.ok()
+                        .cacheControl(org.springframework.http.CacheControl.noStore()).body(codigo))
+                .orElseGet(() -> ResponseEntity.status(403).build());
+    }
+
     @GetMapping
     public List<UsuarioResponse> listar() {
         return service.listar();

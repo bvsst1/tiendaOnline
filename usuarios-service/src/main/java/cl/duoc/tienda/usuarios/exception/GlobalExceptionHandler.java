@@ -21,6 +21,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(401).body(ApiError.crear(401, ex.getMessage()));
     }
 
+    @ExceptionHandler(RecuperacionInvalidaException.class)
+    public ResponseEntity<ApiError> recuperacion() {
+        return ResponseEntity.badRequest().body(ApiError.crear(400, "El código es inválido o ha expirado"));
+    }
+
     @ExceptionHandler(RecursoNoEncontradoException.class)
     public ResponseEntity<ApiError> noEncontrado(RecursoNoEncontradoException ex) {
         return ResponseEntity.status(404).body(ApiError.crear(404, ex.getMessage()));

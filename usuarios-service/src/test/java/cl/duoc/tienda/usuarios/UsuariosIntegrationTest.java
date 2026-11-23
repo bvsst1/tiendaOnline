@@ -122,6 +122,41 @@ class UsuariosIntegrationTest {
     }
 
     @Test
+    void clienteActualizaSuPerfilSinCambiarRol() throws Exception {
+        mvc.perform(put("/api/usuarios/me").header("Authorization", "Bearer " + clienteToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"nombre":"Cliente Actualizado","email":"cliente2@tienda.cl","passwordActual":"Prueba123!"}
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rol").value("CLIENTE"));
+        assertThat(repository.findByEmail("cliente2@tienda.cl")).isPresent();
+    }
+
+    @Test
+    void soloAdminEmiteCodigoYElClienteLoUsaUnaVez() throws Exception {
+        var cliente = repository.findByEmail("cliente@tienda.cl").orElseThrow();
+        String emision = "/api/usuarios/" + cliente.getId() + "/recuperacion";
+        mvc.perform(post(emision).header("Authorization", "Bearer " + clienteToken))
+                .andExpect(status().isForbidden());
+        var respuesta = mvc.perform(post(emision).header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andReturn().getResponse().getContentAsString();
+        String codigo = mapper.readTree(respuesta).get("codigo").asText();
+        assertThat(repository.findById(cliente.getId()).orElseThrow().getRecuperacionHash())
+                .hasSize(64).isNotEqualTo(codigo);
+        String solicitud = mapper.writeValueAsString(Map.of(
+                "email", cliente.getEmail(), "codigo", codigo, "password", "Nueva123!"));
+        mvc.perform(post("/api/auth/recuperar").contentType(MediaType.APPLICATION_JSON).content(solicitud))
+                .andExpect(status().isNoContent());
+        mvc.perform(post("/api/auth/recuperar").contentType(MediaType.APPLICATION_JSON).content(solicitud))
+                .andExpect(status().isBadRequest());
+        assertThat(encoder.matches("Nueva123!",
+                repository.findById(cliente.getId()).orElseThrow().getPasswordHash())).isTrue();
+    }
+
+    @Test
     void administradorRealizaCrudYCompruebaPersistencia() throws Exception {
         String resultado = mvc.perform(post("/api/usuarios")
                 .header("Authorization", "Bearer " + adminToken)
