@@ -1,0 +1,59 @@
+<section class="panel-cuenta" aria-labelledby="titulo-cuenta">
+  <h1 id="titulo-cuenta">{{ titulo }}</h1>
+  @if (modo === 'recuperar') {
+    <p>Solicita a un administrador tu código de un solo uso. El código vence en 15 minutos.</p>
+  }
+  @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
+  @if (exito()) { <p class="alert alert-success" role="status">{{ exito() }}</p> }
+  @if (cargandoPerfil()) {
+    <p role="status">Cargando perfil…</p>
+  } @else if (!perfilDisponible()) {
+    <button class="btn btn-outline-primary" type="button" (click)="cargarPerfil()">Reintentar</button>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="enviar(formulario)" #formulario novalidate>
+      <fieldset [disabled]="ocupado()">
+        @if (modo === 'registro' || modo === 'perfil') {
+          <div class="mb-3">
+            <label class="form-label" for="nombre">Nombre</label>
+            <input class="form-control" id="nombre" formControlName="nombre" maxlength="100"
+              required autocomplete="name" [attr.aria-invalid]="invalido('nombre')" aria-describedby="nombre-error">
+            <small class="text-danger d-block" id="nombre-error">{{ invalido('nombre') ? 'Ingresa tu nombre.' : '' }}</small>
+          </div>
+        }
+        <div class="mb-3">
+          <label class="form-label" for="email">Correo electrónico</label>
+          <input class="form-control" id="email" type="email" formControlName="email" maxlength="150"
+            required autocomplete="email" [attr.aria-invalid]="invalido('email')" aria-describedby="email-error">
+          <small class="text-danger d-block" id="email-error">{{ invalido('email') ? 'Ingresa un correo válido.' : '' }}</small>
+        </div>
+        @if (modo === 'recuperar') {
+          <div class="mb-3">
+            <label class="form-label" for="codigo">Código de recuperación</label>
+            <input class="form-control" id="codigo" formControlName="codigo" required maxlength="32" autocomplete="one-time-code"
+              [attr.aria-invalid]="invalido('codigo')" aria-describedby="codigo-error">
+            <small class="text-danger d-block" id="codigo-error">{{ invalido('codigo') ? 'Ingresa el código de 32 caracteres.' : '' }}</small>
+          </div>
+        }
+        <div class="mb-3">
+          <label class="form-label" for="password">{{ modo === 'perfil' ? 'Contraseña actual' : modo === 'recuperar' ? 'Nueva contraseña' : 'Contraseña' }}</label>
+          <div class="input-group">
+            <input class="form-control" id="password" [type]="verClave() ? 'text' : 'password'" formControlName="password"
+              maxlength="64" required [autocomplete]="modo === 'ingresar' || modo === 'perfil' ? 'current-password' : 'new-password'"
+              [attr.aria-invalid]="invalido('password')" aria-describedby="password-ayuda password-error">
+            <button class="btn btn-outline-primary" type="button" (click)="verClave.set(!verClave())"
+              [attr.aria-label]="verClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'">{{ verClave() ? 'Ocultar' : 'Mostrar' }}</button>
+          </div>
+          <small class="d-block text-body-secondary" id="password-ayuda">{{ modo === 'registro' || modo === 'recuperar' ? reglasClave : '' }}</small>
+          <small class="d-block text-danger" id="password-error">{{ invalido('password') ? 'Revisa la contraseña.' : '' }}</small>
+        </div>
+        <button class="btn btn-primary" type="submit">{{ modo === 'perfil' ? 'Guardar cambios' : modo === 'recuperar' ? 'Cambiar contraseña' : titulo }}</button>
+      </fieldset>
+      @if (ocupado()) { <p role="status" class="mt-2">Procesando…</p> }
+    </form>
+  }
+  @if (modo === 'ingresar') {
+    <a class="mt-3 d-inline-block" routerLink="/recuperar">Olvidé mi contraseña</a>
+  } @else if (modo !== 'perfil') {
+    <a class="mt-3 d-inline-block" routerLink="/ingresar">Ir a iniciar sesión</a>
+  }
+</section>

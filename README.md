@@ -1,15 +1,74 @@
-# Tienda en línea Semana 2
+# Tienda en línea de accesorios de computación
 
-Backend de una tienda de accesorios de computación para Desarrollo Full Stack III. Se seleccionaron dos servicios: control de usuarios e inicio de sesión, y gestión de productos.
+Sumativa 2 de Desarrollo Full Stack III. La tienda integra Angular, los servicios de usuarios y productos de Semana 2 y Oracle Free local. El proyecto incluye el arquetipo Maven y un proyecto de demostración generado con él.
 
-El alcance sigue el caso de tienda y las prácticas descritas por el profesor en el foro de semana 2. El archivo de instrucciones del caso de foros no se utilizó para definir las funcionalidades de esta tienda.
+## Ejecutar con Docker Desktop
 
-## Organización
+1. Abre Docker Desktop con contenedores Linux.
+2. Desde la raíz del repositorio, ejecuta estos comandos en PowerShell.
+
+```powershell
+.\scripts\Inicializar-Oracle.ps1
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+```
+
+El primer comando prepara `.env`, inicia Oracle y verifica que `FREEPDB1` esté disponible. Inicializa un volumen nuevo o aplica la migración `database/04_recuperacion.sql` sobre los esquemas existentes. Conserva `.env` y el volumen para seguir usando las mismas claves y los mismos datos.
+
+| Componente | Acceso local |
+| --- | --- |
+| Angular | http://127.0.0.1:8080 |
+| API de usuarios | http://127.0.0.1:8081 |
+| API de productos | http://127.0.0.1:8082 |
+| Oracle | localhost:1521/FREEPDB1 |
+
+Nginx entrega Angular y enruta `/api/auth` y `/api/usuarios` a usuarios, y `/api/productos` a productos. Spring Boot usa la red de Compose para llegar a Oracle. Para diagnosticar el arranque, usa `docker compose logs --tail=100`. Para detener la tienda y conservar sus datos, usa `docker compose stop`.
+
+## Flujos de la tienda
+
+- **Cliente**. Se registra e inicia sesión para consultar el catálogo, modificar su perfil con la contraseña actual y confirmar una compra simulada. La simulación verifica el stock y el precio actuales, muestra el total y vacía el carrito.
+- **Administrador**. Crea, edita y elimina productos. También emite códigos de recuperación desde **Administración → Recuperación de cuentas**.
+- **Recuperación**. El administrador entrega el código a la persona que acreditó la cuenta. En **Olvidé mi contraseña**, la persona ingresa su correo, el código y la nueva contraseña. El código vence en 15 minutos y se consume al cambiar la contraseña.
+- **Angular**. La cuadrícula Bootstrap ocupa 12, 6 o 4 columnas por tarjeta según el ancho. El servicio `Tienda` implementa el patrón Fachada. Encapsula HTTP, sesión y operaciones de catálogo, carrito y cuenta para que los componentes se ocupen de la interacción. Los productos, usuarios y artículos del carrito se manejan con listas en Angular. Los dos primeros se cargan desde las API.
+- **Contraseñas nuevas**. Entre 8 y 64 caracteres, una mayúscula, una minúscula, un número y un símbolo. Angular y Spring Boot validan la política en registro y recuperación.
+
+## Demostrar el arquetipo Maven
+
+Con Java 17 o compatible configurado, instala el arquetipo con el wrapper y genera un segundo proyecto en una carpeta sin POM propio.
+
+```powershell
+.\mvnw.cmd -f arquetipo-spring/pom.xml install
+$wrapperTienda = Join-Path (Get-Location) 'mvnw.cmd'
+$carpetaDemo = Join-Path (Get-Location) 'arquetipo-spring/target/generacion'
+New-Item -ItemType Directory -Force -Path $carpetaDemo | Out-Null
+Push-Location $carpetaDemo
+try {
+    & $wrapperTienda org.apache.maven.plugins:maven-archetype-plugin:3.4.0:generate '-DarchetypeCatalog=local' '-DarchetypeGroupId=cl.duoc.tienda' '-DarchetypeArtifactId=microservicio-archetype' '-DarchetypeVersion=1.0.0' '-DgroupId=cl.duoc.tienda' '-DartifactId=demo-s5' '-Dversion=1.0.0' '-Dpackage=cl.duoc.tienda.demo' '-DinteractiveMode=false'
+    & $wrapperTienda -f demo-s5/pom.xml verify
+} finally {
+    Pop-Location
+}
+```
+
+El código generado incluye `controller` y `service`, un endpoint de estado y una prueba de integración. La entrega contiene una copia generada en `demo-arquetipo/`. Para mostrarla en vivo, ejecuta `.\mvnw.cmd -f demo-arquetipo/pom.xml spring-boot:run` y consulta `GET http://127.0.0.1:8083/api/estado`. Los servicios comerciales siguen siendo usuarios y productos.
+
+## Pruebas y presentación Kaltura
+
+- Corre `.\mvnw.cmd verify` para las pruebas de ambos servicios. Los tests Maven usan H2. Las colecciones Postman se ejecutan con Oracle activo.
+- En Postman importa `Tienda-Semana2.postman_collection.json` para demostrar el CRUD de ambos servicios y `Tienda-Semana5.postman_collection.json` para demostrar catálogo integrado, perfil, permisos y recuperación. Ejecuta cada colección completa en orden.
+- Para comprobar persistencia, crea un producto de demostración, consulta su ID, reinicia el servicio de productos y consulta de nuevo el mismo ID. Elimina el producto de prueba después.
+- Para grabar en **7 a 10 minutos**, muestra primero la rama y la arquitectura. Luego demuestra el catálogo en móvil, tableta y escritorio, los formularios y ambos roles. Continúa con Postman, la comprobación de Oracle, la generación del arquetipo y el estado de los contenedores.
+- Adjunta el ZIP, el enlace de la rama y la grabación en el AVA.
+
+## Ejecución alternativa de los backends
+
+### Organización
 
 - `usuarios-service`: usuarios, contraseñas y emisión de tokens. Puerto 8081.
 - `productos-service`: consulta y gestión de productos. Puerto 8082.
 - `database`: creación de esquemas, tablas, secuencias y datos iniciales.
-- `postman`: colección con 26 solicitudes y comprobaciones.
+- `postman`: colecciones para el CRUD de Semana 2 y los flujos de Semana 5.
 - `scripts`: preparación de Oracle y ejecución.
 
 Cada servicio tiene sus propias capas Controller, Service, Repository, Entity y DTO. Cada uno tiene su propio esquema Oracle. El servicio de productos comprueba la firma del token emitido por usuarios; no consulta las tablas de usuarios.
@@ -37,13 +96,13 @@ Docker Desktop debe estar iniciado. La primera vez se descarga la imagen oficial
 Oracle queda accesible solo desde el equipo en `localhost:1521/FREEPDB1`. Los datos persisten en un volumen Docker. Para detenerlo:
 
 ```powershell
-docker compose stop
+docker compose stop oracle
 ```
 
 Para volver a iniciarlo:
 
 ```powershell
-docker compose start
+docker compose start oracle
 ```
 
 No elimines el volumen si quieres conservar los datos. No borres `.env`: contiene las claves de los esquemas ya creados. Cambiar el archivo no cambia automáticamente las contraseñas en Oracle.

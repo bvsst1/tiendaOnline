@@ -1,0 +1,10 @@
+**
+!pom.xml
+!usuarios-service/
+!usuarios-service/pom.xml
+!usuarios-service/src/
+!usuarios-service/src/**
+!productos-service/
+!productos-service/pom.xml
+!productos-service/src/
+!productos-service/src/**

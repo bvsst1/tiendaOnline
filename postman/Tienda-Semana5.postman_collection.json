@@ -1,0 +1,429 @@
+{
+  "info": {
+    "name": "Tienda Semana 5",
+    "description": "Pruebas de la aplicación mediante el proxy Docker. Ejecutar la colección completa en orden. La cuenta temporal se elimina en la última solicitud.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "tiendaUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "demoPassword",
+      "value": "DemoTienda2026!"
+    }
+  ],
+  "item": [
+    {
+      "name": "El catálogo requiere inicio de sesión",
+      "request": {
+        "method": "GET",
+        "url": "{{tiendaUrl}}/api/productos",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inicio de sesión administrador",
+      "request": {
+        "method": "POST",
+        "url": "{{tiendaUrl}}/api/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@tienda.cl\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code < 300) pm.collectionVariables.set(\"adminToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catálogo integrado",
+      "request": {
+        "method": "GET",
+        "url": "{{tiendaUrl}}/api/productos",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Al menos cinco productos\", () => pm.expect(pm.response.json().length).to.be.at.least(5));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registrar cuenta de prueba",
+      "request": {
+        "method": "POST",
+        "url": "{{tiendaUrl}}/api/auth/registro",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Cuenta temporal\",\n  \"email\": \"{{correoTemporal}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"correoTemporal\", \"semana5-\" + pm.variables.replaceIn(\"{{$guid}}\") + \"@example.com\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code < 300) pm.collectionVariables.set(\"usuarioTemporalId\", pm.response.json().id);",
+              "pm.test(\"Cuenta de cliente\", () => pm.expect(pm.response.json().rol).to.eql(\"CLIENTE\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inicio de sesión cliente",
+      "request": {
+        "method": "POST",
+        "url": "{{tiendaUrl}}/api/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{correoTemporal}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code < 300) pm.collectionVariables.set(\"clienteToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "El cliente actualiza su perfil",
+      "request": {
+        "method": "PUT",
+        "url": "{{tiendaUrl}}/api/usuarios/me",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clienteToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Cuenta temporal actualizada\",\n  \"email\": \"{{correoTemporal}}\",\n  \"passwordActual\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Perfil actualizado y rol conservado\", () => { const usuario = pm.response.json(); pm.expect(usuario.nombre).to.eql(\"Cuenta temporal actualizada\"); pm.expect(usuario.rol).to.eql(\"CLIENTE\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "El cliente no puede emitir el código",
+      "request": {
+        "method": "POST",
+        "url": "{{tiendaUrl}}/api/usuarios/{{usuarioTemporalId}}/recuperacion",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clienteToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "El administrador emite un código",
+      "request": {
+        "method": "POST",
+        "url": "{{tiendaUrl}}/api/usuarios/{{usuarioTemporalId}}/recuperacion",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code < 300) pm.collectionVariables.set(\"codigoTemporal\", pm.response.json().codigo);",
+              "pm.test(\"Código único y respuesta no almacenable\", () => { pm.expect(pm.response.json().codigo).to.have.lengthOf(32); pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "El cliente cambia la contraseña",
+      "request": {
+        "method": "POST",
+        "url": "{{tiendaUrl}}/api/auth/recuperar",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{correoTemporal}}\",\n  \"password\": \"NuevaPrueba2026!\",\n  \"codigo\": \"{{codigoTemporal}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "El código no se puede reutilizar",
+      "request": {
+        "method": "POST",
+        "url": "{{tiendaUrl}}/api/auth/recuperar",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{correoTemporal}}\",\n  \"password\": \"NuevaPrueba2026!\",\n  \"codigo\": \"{{codigoTemporal}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ingreso con la contraseña nueva",
+      "request": {
+        "method": "POST",
+        "url": "{{tiendaUrl}}/api/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{correoTemporal}}\",\n  \"password\": \"NuevaPrueba2026!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Eliminar cuenta temporal",
+      "request": {
+        "method": "DELETE",
+        "url": "{{tiendaUrl}}/api/usuarios/{{usuarioTemporalId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "[\"adminToken\", \"clienteToken\", \"codigoTemporal\", \"usuarioTemporalId\", \"correoTemporal\"].forEach(key => pm.collectionVariables.unset(key));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

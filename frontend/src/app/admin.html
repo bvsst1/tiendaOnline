@@ -1,0 +1,100 @@
+<h1>Administración</h1>
+@if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
+@if (exito()) { <p class="alert alert-success" role="status">{{ exito() }}</p> }
+@if (cargando()) {
+  <p role="status">Cargando administración…</p>
+} @else if (!datosDisponibles()) {
+  <button class="btn btn-outline-primary" type="button" (click)="cargar()">Reintentar</button>
+} @else {
+  <div class="row g-4">
+    <section class="col-12 col-lg-5" aria-labelledby="form-titulo">
+      <h2 id="form-titulo">{{ editando() ? 'Editar producto' : 'Nuevo producto' }}</h2>
+      <form class="panel" #formulario [formGroup]="form" (ngSubmit)="guardar(formulario)" novalidate>
+        <fieldset [disabled]="ocupado()">
+          <div class="mb-3">
+            <label class="form-label" for="producto-nombre">Nombre</label>
+            <input class="form-control" #nombre id="producto-nombre" formControlName="nombre" maxlength="100" required
+              [attr.aria-invalid]="invalido('nombre')" aria-describedby="producto-nombre-error">
+            <small class="text-danger" id="producto-nombre-error">{{ invalido('nombre') ? 'Ingresa un nombre.' : '' }}</small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="producto-categoria">Categoría</label>
+            <input class="form-control" id="producto-categoria" formControlName="categoria" maxlength="60" required
+              [attr.aria-invalid]="invalido('categoria')" aria-describedby="producto-categoria-error">
+            <small class="text-danger" id="producto-categoria-error">{{ invalido('categoria') ? 'Ingresa una categoría.' : '' }}</small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="producto-descripcion">Descripción (opcional)</label>
+            <textarea class="form-control" id="producto-descripcion" formControlName="descripcion" maxlength="500" rows="3"
+              [attr.aria-invalid]="invalido('descripcion')" aria-describedby="producto-descripcion-error"></textarea>
+            <small class="text-danger" id="producto-descripcion-error">{{ invalido('descripcion') ? 'Usa hasta 500 caracteres.' : '' }}</small>
+          </div>
+          <div class="row mb-3">
+            <div class="col-6">
+              <label class="form-label" for="precio">Precio (CLP)</label>
+              <input class="form-control" id="precio" type="number" min="0.01" step="0.01" required formControlName="precio"
+                [attr.aria-invalid]="invalido('precio')" aria-describedby="precio-error">
+              <small class="text-danger" id="precio-error">{{ invalido('precio') ? 'Ingresa un precio positivo de hasta dos decimales.' : '' }}</small>
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="stock">Stock</label>
+              <input class="form-control" id="stock" type="number" min="0" step="1" required formControlName="stock"
+                [attr.aria-invalid]="invalido('stock')" aria-describedby="stock-error">
+              <small class="text-danger" id="stock-error">{{ invalido('stock') ? 'Ingresa un entero desde cero.' : '' }}</small>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary me-2">{{ editando() ? 'Guardar cambios' : 'Crear producto' }}</button>
+          @if (editando()) { <button type="button" class="btn btn-link" (click)="limpiar()">Cancelar</button> }
+        </fieldset>
+      </form>
+    </section>
+    <section class="col-12 col-lg-7" aria-labelledby="productos-titulo">
+      <h2 id="productos-titulo">Productos</h2>
+      @if (productos().length === 0) { <p>El catálogo está vacío.</p> }
+      <ul class="list-group">
+        @for (producto of productos(); track producto.id) {
+          <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div><strong>{{ producto.nombre }}</strong><br>{{ pesos(producto.precio) }} · Stock {{ producto.stock }}</div>
+            <div class="d-flex gap-2">
+              <button class="btn btn-outline-primary" type="button" [disabled]="ocupado()"
+                [attr.aria-label]="'Editar ' + producto.nombre" (click)="editar(producto, nombre)">Editar</button>
+              <button class="btn btn-outline-danger" type="button" [disabled]="ocupado()"
+                [attr.aria-label]="'Eliminar ' + producto.nombre" (click)="confirmarEliminar(producto)">Eliminar</button>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+    <section class="col-12" aria-labelledby="usuarios-titulo">
+      <h2 id="usuarios-titulo">Recuperación de cuentas</h2>
+      @if (codigo(); as emitido) {
+        <div class="alert alert-info">
+          <p class="mb-2">Código para {{ emitido.usuario.email }}. Válido hasta las {{ emitido.expira }}.</p>
+          <code class="text-break">{{ emitido.valor }}</code>
+          <button class="btn btn-link" type="button" (click)="codigo.set(null)">Ocultar código</button>
+        </div>
+      }
+      @if (usuarios().length === 0) { <p>No hay cuentas disponibles.</p> }
+      <ul class="list-group">
+        @for (usuario of usuarios(); track usuario.id) {
+          <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="text-break">{{ usuario.nombre }} · {{ usuario.email }}</span>
+            @if (usuario.rol === 'CLIENTE' || usuario.id === tienda.sesion.usuario()?.id) {
+              <button class="btn btn-outline-primary" type="button" [disabled]="ocupado()"
+                [attr.aria-label]="'Emitir código para ' + usuario.email" (click)="emitir(usuario)">Emitir código</button>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+}
+@if (ocupado()) { <p role="status" class="mt-3">Procesando…</p> }
+<dialog #confirmacion class="panel dialogo" aria-labelledby="eliminar-titulo">
+  <h2 id="eliminar-titulo">Eliminar producto</h2>
+  <p>¿Eliminar {{ candidato()?.nombre }} del catálogo?</p>
+  <form method="dialog" class="d-flex gap-2">
+    <button class="btn btn-outline-primary" autofocus>Cancelar</button>
+    <button type="button" class="btn btn-danger" (click)="eliminar()">Eliminar producto</button>
+  </form>
+</dialog>
