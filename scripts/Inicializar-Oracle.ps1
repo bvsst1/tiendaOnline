@@ -105,10 +105,11 @@ EXIT
     } else {
         Write-Host "La tabla $tipo ya existe; se conservan sus datos."
     }
+    $archivoMigracion = if ($tipo -eq 'usuarios') { '04_recuperacion.sql' } else { '05_catalogo_utf8.sql' }
+    $migracion = Get-Content -LiteralPath "database/$archivoMigracion" -Raw
+    $carga = "WHENEVER SQLERROR EXIT SQL.SQLCODE`nCONNECT $usuario/`"$clave`"@FREEPDB1`n$migracion`nEXIT"
+    $carga | docker exec -i tienda-semana2-oracle sqlplus -s /nolog
+    if ($LASTEXITCODE -ne 0) { throw "Error aplicando $archivoMigracion." }
 }
-$migracion = Get-Content -LiteralPath 'database/04_recuperacion.sql' -Raw
-$carga = "WHENEVER SQLERROR EXIT SQL.SQLCODE`nCONNECT $env:USUARIOS_DB_USER/`"$env:USUARIOS_DB_PASSWORD`"@FREEPDB1`n$migracion`nEXIT"
-$carga | docker exec -i tienda-semana2-oracle sqlplus -s /nolog
-if ($LASTEXITCODE -ne 0) { throw 'Error aplicando 04_recuperacion.sql.' }
 
 Write-Host 'Oracle listo: localhost:1521/FREEPDB1. Se crearon tres usuarios y cinco productos en una instalación nueva.'

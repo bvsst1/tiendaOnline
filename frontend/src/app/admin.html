@@ -93,8 +93,8 @@
 <dialog #confirmacion class="panel dialogo" aria-labelledby="eliminar-titulo">
   <h2 id="eliminar-titulo">Eliminar producto</h2>
   <p>¿Eliminar {{ candidato()?.nombre }} del catálogo?</p>
-  <form method="dialog" class="d-flex gap-2">
-    <button class="btn btn-outline-primary" autofocus>Cancelar</button>
+  <form method="dialog" class="d-flex gap-2" novalidate>
+    <button type="submit" class="btn btn-outline-primary" autofocus>Cancelar</button>
     <button type="button" class="btn btn-danger" (click)="eliminar()">Eliminar producto</button>
   </form>
 </dialog>

@@ -15,9 +15,9 @@ CREATE TABLE productos (
 );
 
 -- Precios en pesos chilenos. Productos ficticios para la actividad.
-INSERT INTO productos VALUES (1, 'Mouse USB', 'Mouse óptico con cable', 'Accesorios', 9990, 15);
-INSERT INTO productos VALUES (2, 'Teclado USB', 'Teclado en español', 'Accesorios', 14990, 12);
-INSERT INTO productos VALUES (3, 'Audífonos', 'Audífonos con micrófono', 'Audio', 19990, 8);
+INSERT INTO productos VALUES (1, 'Mouse USB', UNISTR('Mouse \00F3ptico con cable'), 'Accesorios', 9990, 15);
+INSERT INTO productos VALUES (2, 'Teclado USB', UNISTR('Teclado en espa\00F1ol'), 'Accesorios', 14990, 12);
+INSERT INTO productos VALUES (3, UNISTR('Aud\00EDfonos'), UNISTR('Aud\00EDfonos con micr\00F3fono'), 'Audio', 19990, 8);
 INSERT INTO productos VALUES (4, 'Pendrive 64 GB', 'Memoria USB de 64 GB', 'Almacenamiento', 7990, 20);
 INSERT INTO productos VALUES (5, 'Soporte notebook', 'Soporte regulable de escritorio', 'Escritorio', 12990, 10);
 COMMIT;

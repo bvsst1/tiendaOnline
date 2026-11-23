@@ -34,7 +34,7 @@ h2 { font-size: 1.35rem; font-weight: 750; }
 .descripcion { color: #465264; margin-bottom: .5rem; }
 .precio { font-size: 1.4rem; font-weight: 800; color: var(--marca); margin-bottom: .2rem; }
 .foto { display: grid; place-items: center; aspect-ratio: 1.6; border-radius: .48rem; background-color: var(--medio); }
-.foto::before { content: ''; width: 62.5%; aspect-ratio: 1; background-image: url('/productos.png'); background-size: 300% 200%; }
+.foto::before { content: ''; width: 62.5%; aspect-ratio: 1; background-image: url('/productos.png'); background-size: 300% 200%; mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent); }
 .foto-1::before { background-position: 0 0; }
 .foto-2::before { background-position: 50% 0; }
 .foto-3::before { background-position: 100% 0; }
@@ -48,3 +48,7 @@ h2 { font-size: 1.35rem; font-weight: 750; }
 textarea { resize: none; min-height: 6rem; }
 .dialogo { max-width: min(25rem, 92vw); color: var(--texto); }
 .dialogo::backdrop { background: #14213890; }
+
+@media (max-width: 575.98px) {
+  .barra .btn { --bs-btn-padding-x: .4rem; --bs-btn-font-size: .88rem; }
+}

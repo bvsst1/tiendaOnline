@@ -14,7 +14,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-El primer comando prepara `.env`, inicia Oracle y verifica que `FREEPDB1` esté disponible. Inicializa un volumen nuevo o aplica la migración `database/04_recuperacion.sql` sobre los esquemas existentes. Conserva `.env` y el volumen para seguir usando las mismas claves y los mismos datos.
+El primer comando prepara `.env`, inicia Oracle y verifica que `FREEPDB1` esté disponible. Crea los esquemas si faltan y aplica las migraciones de recuperación de cuentas y codificación del catálogo. Conserva `.env` y el volumen para seguir usando las mismas claves y los mismos datos.
 
 | Componente | Acceso local |
 | --- | --- |
@@ -107,7 +107,7 @@ docker compose start oracle
 
 No elimines el volumen si quieres conservar los datos. No borres `.env`: contiene las claves de los esquemas ya creados. Cambiar el archivo no cambia automáticamente las contraseñas en Oracle.
 
-Si ya tienes otra instancia Oracle, usa `.env.example` como referencia y ejecuta los scripts SQL manualmente: `00_crear_esquemas.sql` con SYSTEM dentro de la base conectable, `01_usuarios.sql` con TIENDA_USUARIOS y `02_productos.sql` con TIENDA_PRODUCTOS. Los scripts de tablas se ejecutan una sola vez sobre esquemas nuevos.
+Si ya tienes otra instancia Oracle, usa `.env.example` como referencia. Para crear los esquemas, ejecuta `00_crear_esquemas.sql` con SYSTEM dentro de la base conectable. En esquemas nuevos, ejecuta `01_usuarios.sql` con TIENDA_USUARIOS y `02_productos.sql` con TIENDA_PRODUCTOS. Aplica `04_recuperacion.sql` con TIENDA_USUARIOS y `05_catalogo_utf8.sql` con TIENDA_PRODUCTOS.
 
 ## Conectar SQL Developer
 
