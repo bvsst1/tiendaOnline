@@ -3,5 +3,8 @@
   "/api/usuarios": { "target": "http://127.0.0.1:8081" },
   "/api/usuarios/**": { "target": "http://127.0.0.1:8081" },
   "/api/productos": { "target": "http://127.0.0.1:8082" },
-  "/api/productos/**": { "target": "http://127.0.0.1:8082" }
+  "/api/productos/**": { "target": "http://127.0.0.1:8082" },
+  "/api/catalogo": { "target": "http://127.0.0.1:8083" },
+  "/api/pedidos": { "target": "http://127.0.0.1:8083" },
+  "/api/pedidos/**": { "target": "http://127.0.0.1:8083" }
 }

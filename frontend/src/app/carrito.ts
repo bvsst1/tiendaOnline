@@ -1,13 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { mensajeError, pesos, Tienda } from './tienda';
+import { mensajeError, Pedido, pesos, Tienda } from './tienda';
 
 @Component({
   imports: [RouterLink],
   template: `
     <h1>Carrito</h1>
-    @if (confirmado() !== null) {
-      <p role="status" class="alert alert-success">Compra simulada confirmada por {{ pesos(confirmado()!) }}.</p>
+    @if (confirmado(); as pedido) {
+      <p role="status" class="alert alert-success">
+        Compra simulada confirmada. Pedido {{ pedido.id }} por {{ pesos(pedido.total) }}.
+        <a routerLink="/pedidos">Ver mis pedidos</a>
+      </p>
     }
     @if (tienda.carrito().length === 0) {
       <p>Tu carrito está vacío.</p>
@@ -49,7 +52,7 @@ export class Carrito {
   readonly tienda = inject(Tienda);
   readonly ocupado = signal(false);
   readonly error = signal('');
-  readonly confirmado = signal<number | null>(null);
+  readonly confirmado = signal<Pedido | null>(null);
   readonly pesos = pesos;
 
   async comprar() {

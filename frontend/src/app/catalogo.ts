@@ -7,6 +7,16 @@ import { mensajeError, pesos, Producto, Tienda } from './tienda';
   template: `
     <h1>Accesorios de computación</h1>
     <p class="intro">Encuentra periféricos y accesorios para tu computador.</p>
+    @if (tienda.sesion.usuario()) {
+      <form class="d-flex gap-2 align-items-end mb-3" role="search" novalidate
+        (submit)="$event.preventDefault(); cargar(busqueda.value)">
+        <div>
+          <label for="busqueda-producto" class="form-label">Buscar producto por nombre</label>
+          <input #busqueda id="busqueda-producto" class="form-control" type="search" maxlength="100">
+        </div>
+        <button class="btn btn-primary" type="submit" [disabled]="cargando()">Buscar</button>
+      </form>
+    }
     <p class="visually-hidden" aria-live="polite">{{ aviso() }}</p>
     @if (!tienda.sesion.usuario()) {
       <p>Inicia sesión para consultar los productos y el stock disponible.</p>
@@ -56,11 +66,14 @@ export class Catalogo {
     if (this.tienda.sesion.usuario()) void this.cargar();
   }
 
-  async cargar() {
+  private nombreBuscado = '';
+
+  async cargar(nombre = this.nombreBuscado) {
+    this.nombreBuscado = nombre.trim();
     this.error.set('');
     this.cargando.set(true);
     try {
-      this.productos.set(await this.tienda.productos());
+      this.productos.set(await this.tienda.productos(this.nombreBuscado));
     } catch (error) {
       this.error.set(mensajeError(error));
     } finally {

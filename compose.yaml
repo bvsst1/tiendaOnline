@@ -1,3 +1,4 @@
+name: semana-2-tienda
 services:
   frontend:
     build: ./frontend
@@ -6,6 +7,7 @@ services:
     depends_on:
       - usuarios
       - productos
+      - pedidos
 
   usuarios:
     build:
@@ -31,6 +33,20 @@ services:
       PRODUCTOS_DB_URL: ${DOCKER_ORACLE_URL:-jdbc:oracle:thin:@//oracle:1521/FREEPDB1}
       PRODUCTOS_DB_USER: ${PRODUCTOS_DB_USER}
       PRODUCTOS_DB_PASSWORD: ${PRODUCTOS_DB_PASSWORD}
+      TIENDA_JWT_SECRET: ${TIENDA_JWT_SECRET}
+
+  pedidos:
+    build:
+      context: .
+      args:
+        SERVICE: pedidos-service
+    ports:
+      - "127.0.0.1:8083:8083"
+    environment:
+      PEDIDOS_DB_URL: ${DOCKER_ORACLE_URL:-jdbc:oracle:thin:@//oracle:1521/FREEPDB1}
+      PEDIDOS_DB_USER: ${PEDIDOS_DB_USER:-TIENDA_PEDIDOS}
+      PEDIDOS_DB_PASSWORD: ${PEDIDOS_DB_PASSWORD:-}
+      PEDIDOS_PRODUCTOS_URL: http://productos:8082
       TIENDA_JWT_SECRET: ${TIENDA_JWT_SECRET}
 
   oracle:

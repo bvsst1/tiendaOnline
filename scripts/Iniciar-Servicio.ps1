@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('usuarios', 'productos')]
+    [ValidateSet('usuarios', 'productos', 'pedidos')]
     [string]$Servicio
 )
 $ErrorActionPreference = 'Stop'

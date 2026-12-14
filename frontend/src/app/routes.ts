@@ -4,6 +4,7 @@ import { Cuenta } from './cuenta';
 import { Catalogo } from './catalogo';
 import { Carrito } from './carrito';
 import { Admin } from './admin';
+import { Pedidos } from './pedidos';
 import { Rol, SesionTienda } from './tienda';
 
 const sesionRequerida = (rol?: Rol): CanActivateFn => (_, estado) => {
@@ -20,6 +21,7 @@ export const routes: Routes = [
   { path: 'recuperar', component: Cuenta, data: { modo: 'recuperar' }, title: 'Recuperar contraseña | Tienda en línea' },
   { path: 'perfil', component: Cuenta, canActivate: [sesionRequerida()], data: { modo: 'perfil' }, title: 'Mi perfil | Tienda en línea' },
   { path: 'carrito', component: Carrito, title: 'Carrito | Tienda en línea' },
+  { path: 'pedidos', component: Pedidos, canActivate: [sesionRequerida()], title: 'Pedidos | Tienda en línea' },
   { path: 'administracion', component: Admin, canActivate: [sesionRequerida('ADMINISTRADOR')], title: 'Administración | Tienda en línea' },
   { path: '**', redirectTo: '' }
 ];

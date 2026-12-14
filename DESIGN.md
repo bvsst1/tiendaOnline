@@ -8,3 +8,4 @@ La tienda muestra accesorios de computación en una cuadrícula de Bootstrap. El
 - Catálogo con una, dos o tres columnas en móvil, tableta y escritorio.
 - Formularios con etiquetas visibles. Los errores se asocian al campo y se muestran en texto. La administración confirma el borrado antes de involucrar la API.
 - Las fotos ilustrativas pertenecen al catálogo inicial. La descripción, el stock y el precio siempre provienen del servicio de productos.
+- La búsqueda conserva el diseño del catálogo. Los pedidos usan los paneles y botones existentes para mostrar su total, estado y productos.

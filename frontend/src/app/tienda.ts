@@ -13,6 +13,14 @@ export interface DatosProducto {
 }
 export interface Producto extends DatosProducto { id: number; }
 export interface ItemCarrito { producto: Producto; cantidad: number; }
+export interface Pedido {
+  id: number;
+  clienteId: number;
+  fecha: string;
+  estado: 'CONFIRMADO' | 'CANCELADO';
+  total: number;
+  lineas: { productoId: number; nombre: string; cantidad: number; precioUnitario: number }[];
+}
 interface LoginResponse { token: string; expiraEnSegundos: number; usuario: Usuario; }
 interface Sesion { token: string; usuario: Usuario; }
 
@@ -57,7 +65,10 @@ export class Tienda {
   readonly cantidad = computed(() => this.items().reduce((total, item) => total + item.cantidad, 0));
   readonly total = computed(() => this.items().reduce((total, item) => total + item.cantidad * item.producto.precio, 0));
 
-  productos() { return firstValueFrom(this.http.get<Producto[]>('/api/productos')); }
+  productos(nombre = '') {
+    return firstValueFrom(this.http.get<Producto[]>('/api/catalogo', { params: nombre ? { nombre } : {} }));
+  }
+  productosAdmin() { return firstValueFrom(this.http.get<Producto[]>('/api/productos')); }
   guardarProducto(datos: DatosProducto, id?: number) {
     return firstValueFrom(id
       ? this.http.put<Producto>('/api/productos/' + id, datos)
@@ -101,20 +112,18 @@ export class Tienda {
     if (this.sesion.usuario()?.rol !== 'CLIENTE' || this.items().length === 0) {
       throw new Error('Inicia sesión como cliente y agrega un producto.');
     }
-    const productos = new Map((await this.productos()).map(producto => [producto.id, producto]));
-    if (!this.sesion.usuario()) {
-      throw new Error('Vuelve a iniciar sesión para continuar.');
-    }
-    if (this.items().some(item => (productos.get(item.producto.id)?.stock ?? 0) < item.cantidad)) {
-      throw new Error('Cambió el stock de un producto. Quita ese producto y actualiza el catálogo.');
-    }
-    if (this.items().some(item => productos.get(item.producto.id)?.precio !== item.producto.precio)) {
-      throw new Error('Cambió el precio de un producto. Agrégalo de nuevo desde el catálogo.');
-    }
-    const total = this.total();
+    const lineas = this.items().map(({ producto, cantidad }) => ({
+      productoId: producto.id, cantidad, precio: producto.precio
+    }));
+    const pedido = await firstValueFrom(this.http.post<Pedido>('/api/pedidos', { lineas }));
     this.items.set([]);
-    return total;
+    return pedido;
   }
+  pedidos() { return firstValueFrom(this.http.get<Pedido[]>('/api/pedidos')); }
+  cancelarPedido(id: number) {
+    return firstValueFrom(this.http.put<Pedido>('/api/pedidos/' + id + '/cancelar', {}));
+  }
+  eliminarPedido(id: number) { return firstValueFrom(this.http.delete('/api/pedidos/' + id)); }
 }
 
 export function mensajeError(error: unknown): string {

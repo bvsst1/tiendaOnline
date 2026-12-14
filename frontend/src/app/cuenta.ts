@@ -85,7 +85,8 @@ export class Cuenta implements OnInit {
         case 'ingresar': {
           await this.tienda.ingresar({ email, password });
           const destino = this.ruta.snapshot.queryParamMap.get('volver');
-          await this.router.navigateByUrl(destino === '/carrito' || destino === '/perfil' || destino === '/administracion' ? destino : '/');
+          const destinos = ['/carrito', '/perfil', '/administracion', '/pedidos'];
+          await this.router.navigateByUrl(destino && destinos.includes(destino) ? destino : '/');
           break;
         }
         case 'registro':

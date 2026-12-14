@@ -3,7 +3,7 @@
   <modelVersion>4.0.0</modelVersion>
   <parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>3.5.7</version><relativePath/></parent>
   <groupId>cl.duoc.tienda</groupId><artifactId>tienda</artifactId><version>1.0.0</version><packaging>pom</packaging>
-  <name>Tienda Semana 2</name>
+  <name>Tienda Semana 8</name>
   <properties><java.version>17</java.version></properties>
-  <modules><module>usuarios-service</module><module>productos-service</module></modules>
+  <modules><module>usuarios-service</module><module>productos-service</module><module>pedidos-service</module></modules>
 </project>

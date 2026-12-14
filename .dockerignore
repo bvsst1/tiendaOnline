@@ -8,3 +8,7 @@
 !productos-service/pom.xml
 !productos-service/src/
 !productos-service/src/**
+!pedidos-service/
+!pedidos-service/pom.xml
+!pedidos-service/src/
+!pedidos-service/src/**

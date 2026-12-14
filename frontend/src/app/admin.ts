@@ -40,7 +40,7 @@ export class Admin {
     this.cargando.set(true);
     this.error.set('');
     try {
-      const [productos, usuarios] = await Promise.all([this.tienda.productos(), this.tienda.usuarios()]);
+      const [productos, usuarios] = await Promise.all([this.tienda.productosAdmin(), this.tienda.usuarios()]);
       this.productos.set(productos);
       this.usuarios.set(usuarios);
       this.datosDisponibles.set(true);

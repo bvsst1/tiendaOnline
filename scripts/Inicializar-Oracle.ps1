@@ -1,10 +1,10 @@
 $ErrorActionPreference = 'Stop'
 $raizTienda = Split-Path $PSScriptRoot -Parent
 Set-Location -LiteralPath $raizTienda
+function Nueva-Clave {
+    return 'Tda' + [Guid]::NewGuid().ToString('N') + '9a'
+}
 if (-not (Test-Path -LiteralPath '.env')) {
-    function Nueva-Clave {
-        return 'Tda' + [Guid]::NewGuid().ToString('N') + '9a'
-    }
     $valores = @(
         "ORACLE_PWD=$(Nueva-Clave)"
         'USUARIOS_DB_URL=jdbc:oracle:thin:@//localhost:1521/FREEPDB1'
@@ -17,6 +17,15 @@ if (-not (Test-Path -LiteralPath '.env')) {
     )
     Set-Content -LiteralPath '.env' -Value $valores -Encoding ascii
     Write-Host 'Configuración local creada en .env (excluida de Git y del ZIP).'
+}
+$entorno = Get-Content -LiteralPath '.env'
+if (-not ($entorno -match '^\s*PEDIDOS_DB_PASSWORD=')) {
+    Add-Content -LiteralPath '.env' -Encoding utf8 -Value @(
+        ''
+        'PEDIDOS_DB_URL=jdbc:oracle:thin:@//localhost:1521/FREEPDB1'
+        'PEDIDOS_DB_USER=TIENDA_PEDIDOS'
+        "PEDIDOS_DB_PASSWORD=$(Nueva-Clave)"
+    )
 }
 . "$PSScriptRoot/Cargar-Entorno.ps1"
 $estadoOracle = docker inspect --format '{{.State.Running}} {{.Config.Image}}' tienda-semana2-oracle 2>$null
@@ -49,7 +58,7 @@ for ($intento = 0; $intento -lt 450; $intento++) {
 if (-not $listo) { throw 'Oracle todavía no está listo. Revisa docker logs tienda-semana2-oracle y vuelve a ejecutar este script.' }
 
 # Las claves generadas contienen solo letras y números.
-foreach ($clave in @($env:USUARIOS_DB_PASSWORD, $env:PRODUCTOS_DB_PASSWORD)) {
+foreach ($clave in @($env:USUARIOS_DB_PASSWORD, $env:PRODUCTOS_DB_PASSWORD, $env:PEDIDOS_DB_PASSWORD)) {
     if ($clave -notmatch '^[A-Za-z0-9]{12,64}$') {
         throw 'Para esta inicialización automática usa claves Oracle de 12 a 64 letras y números.'
     }
@@ -74,6 +83,11 @@ BEGIN
     IF cantidad=0 THEN
         EXECUTE IMMEDIATE 'CREATE USER tienda_productos IDENTIFIED BY "$env:PRODUCTOS_DB_PASSWORD" DEFAULT TABLESPACE users QUOTA 20M ON users';
         EXECUTE IMMEDIATE 'GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE TO tienda_productos';
+    END IF;
+    SELECT COUNT(*) INTO cantidad FROM dba_users WHERE username='TIENDA_PEDIDOS';
+    IF cantidad=0 THEN
+        EXECUTE IMMEDIATE 'CREATE USER tienda_pedidos IDENTIFIED BY "$env:PEDIDOS_DB_PASSWORD" DEFAULT TABLESPACE users QUOTA 20M ON users';
+        EXECUTE IMMEDIATE 'GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE TO tienda_pedidos';
     END IF;
 END;
 /
@@ -112,4 +126,9 @@ EXIT
     if ($LASTEXITCODE -ne 0) { throw "Error aplicando $archivoMigracion." }
 }
 
-Write-Host 'Oracle listo: localhost:1521/FREEPDB1. Se crearon tres usuarios y cinco productos en una instalación nueva.'
+$migracionPedidos = Get-Content -LiteralPath 'database/06_pedidos.sql' -Raw
+$cargaPedidos = "WHENEVER SQLERROR EXIT SQL.SQLCODE`nCONNECT $env:PEDIDOS_DB_USER/`"$env:PEDIDOS_DB_PASSWORD`"@FREEPDB1`n$migracionPedidos`nEXIT"
+$cargaPedidos | docker exec -i tienda-semana2-oracle sqlplus -s /nolog
+if ($LASTEXITCODE -ne 0) { throw 'Error preparando las tablas de pedidos.' }
+
+Write-Host 'Oracle listo en localhost:1521/FREEPDB1.'

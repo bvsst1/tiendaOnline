@@ -18,6 +18,7 @@ import { Tienda } from './tienda';
             <a class="btn btn-link" routerLink="/carrito">Carrito ({{ tienda.cantidad() }})</a>
           }
           @if (tienda.sesion.usuario(); as usuario) {
+            <a class="btn btn-link" routerLink="/pedidos">{{ usuario.rol === 'ADMINISTRADOR' ? 'Pedidos' : 'Mis pedidos' }}</a>
             @if (usuario.rol === 'ADMINISTRADOR') {
               <a class="btn btn-link" routerLink="/administracion">Administración</a>
             }
@@ -40,7 +41,7 @@ export class App {
   constructor() {
     effect(() => {
       const usuario = this.tienda.sesion.usuario();
-      if (!usuario && ['/perfil', '/administracion'].includes(this.router.url)) {
+      if (!usuario && ['/perfil', '/administracion', '/pedidos'].includes(this.router.url)) {
         void this.router.navigateByUrl('/ingresar');
       }
     });
