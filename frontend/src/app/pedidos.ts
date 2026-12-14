@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { mensajeError, Pedido, pesos, Tienda } from './tienda';
 
@@ -40,7 +40,7 @@ import { mensajeError, Pedido, pesos, Tienda } from './tienda';
     }
   `
 })
-export class Pedidos {
+export class Pedidos implements OnInit {
   private readonly tienda = inject(Tienda);
   readonly pedidos = signal<Pedido[]>([]);
   readonly cargando = signal(false);
@@ -50,7 +50,7 @@ export class Pedidos {
   readonly porEliminar = signal<number | null>(null);
   readonly pesos = pesos;
 
-  constructor() { void this.cargar(); }
+  ngOnInit() { void this.cargar(); }
 
   admin() { return this.tienda.sesion.usuario()?.rol === 'ADMINISTRADOR'; }
 

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { mensajeError, pesos, Producto, Tienda } from './tienda';
 
@@ -54,7 +54,7 @@ import { mensajeError, pesos, Producto, Tienda } from './tienda';
     }
   `
 })
-export class Catalogo {
+export class Catalogo implements OnInit {
   readonly tienda = inject(Tienda);
   readonly productos = signal<Producto[]>([]);
   readonly cargando = signal(false);
@@ -62,7 +62,7 @@ export class Catalogo {
   readonly aviso = signal('');
   readonly pesos = pesos;
 
-  constructor() {
+  ngOnInit() {
     if (this.tienda.sesion.usuario()) void this.cargar();
   }
 

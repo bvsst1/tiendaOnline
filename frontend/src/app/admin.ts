@@ -1,4 +1,4 @@
-import { Component, inject, signal, viewChild, ElementRef } from '@angular/core';
+import { Component, inject, OnInit, signal, viewChild, ElementRef } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatosProducto, mensajeError, pesos, Producto, Tienda, Usuario } from './tienda';
 
@@ -6,7 +6,7 @@ import { DatosProducto, mensajeError, pesos, Producto, Tienda, Usuario } from '.
   imports: [ReactiveFormsModule],
   templateUrl: './admin.html'
 })
-export class Admin {
+export class Admin implements OnInit {
   readonly tienda = inject(Tienda);
   private readonly fb = inject(FormBuilder);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('confirmacion');
@@ -34,7 +34,7 @@ export class Admin {
     ])
   });
 
-  constructor() { void this.cargar(); }
+  ngOnInit() { void this.cargar(); }
 
   async cargar() {
     this.cargando.set(true);
