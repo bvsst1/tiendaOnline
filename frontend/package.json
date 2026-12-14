@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "start": "ng serve --proxy-config proxy.conf.json",
-    "build": "ng build"
+    "build": "ng build",
+    "test": "ng test",
+    "sonar": "sonar-scanner-npm"
   },
   "dependencies": {
     "@angular/common": "22.3.0",
@@ -20,6 +22,15 @@
     "@angular/build": "22.3.0",
     "@angular/cli": "22.3.0",
     "@angular/compiler-cli": "22.3.0",
+    "@sonar/scan": "^5.1.0",
+    "@types/jasmine": "^7.0.0",
+    "istanbul-lib-instrument": "^6.0.3",
+    "jasmine-core": "^7.1.0",
+    "karma": "^6.4.4",
+    "karma-chrome-launcher": "^3.2.0",
+    "karma-coverage": "^2.2.1",
+    "karma-jasmine": "^5.1.0",
+    "karma-jasmine-html-reporter": "^2.3.0",
     "typescript": "~6.0.0"
   }
 }

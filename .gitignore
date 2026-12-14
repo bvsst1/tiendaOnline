@@ -2,6 +2,8 @@
 **/node_modules/
 /frontend/.angular/
 /frontend/dist/
+/frontend/coverage/
+/frontend/.scannerwork/
 .herramientas/
 .m2-local/
 .env

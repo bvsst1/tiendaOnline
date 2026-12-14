@@ -1,6 +1,6 @@
 # Tienda en línea de accesorios de computación
 
-Sumativa 2 de Desarrollo Full Stack III. La tienda integra Angular, los servicios de usuarios y productos de Semana 2 y Oracle Free local. El proyecto incluye el arquetipo Maven y un proyecto de demostración generado con él.
+Sumativa 3 de Desarrollo Full Stack III. La tienda integra Angular, tres servicios Spring Boot y Oracle Free local. El foro de Semana 8 permite usar Oracle local y ejecutar la aplicación dockerizada en el equipo.
 
 ## Ejecutar con Docker Desktop
 
@@ -14,20 +14,21 @@ docker compose up --build -d
 docker compose ps
 ```
 
-El primer comando prepara `.env`, inicia Oracle y verifica que `FREEPDB1` esté disponible. Crea los esquemas si faltan y aplica las migraciones de recuperación de cuentas y codificación del catálogo. Conserva `.env` y el volumen para seguir usando las mismas claves y los mismos datos.
+El primer comando prepara `.env`, inicia Oracle, verifica que `FREEPDB1` esté disponible y prepara los tres esquemas. Conserva `.env` y el volumen para seguir usando las mismas claves y los mismos datos.
 
 | Componente | Acceso local |
 | --- | --- |
 | Angular | http://127.0.0.1:8080 |
 | API de usuarios | http://127.0.0.1:8081 |
 | API de productos | http://127.0.0.1:8082 |
+| API comercial | http://127.0.0.1:8083 |
 | Oracle | localhost:1521/FREEPDB1 |
 
-Nginx entrega Angular y enruta `/api/auth` y `/api/usuarios` a usuarios, y `/api/productos` a productos. Spring Boot usa la red de Compose para llegar a Oracle. Para diagnosticar el arranque, usa `docker compose logs --tail=100`. Para detener la tienda y conservar sus datos, usa `docker compose stop`.
+Nginx entrega Angular y enruta `/api/auth` y `/api/usuarios` a usuarios, `/api/productos` a administración de productos, y `/api/catalogo` y `/api/pedidos` al servicio comercial. Spring Boot usa la red de Compose para llegar a Oracle. Para diagnosticar el arranque, usa `docker compose logs --tail=100`. Para detener la tienda y conservar sus datos, usa `docker compose stop`.
 
 ## Flujos de la tienda
 
-- **Cliente**. Se registra e inicia sesión para consultar el catálogo, modificar su perfil con la contraseña actual y confirmar una compra simulada. La simulación verifica el stock y el precio actuales, muestra el total y vacía el carrito.
+- **Cliente**. Se registra e inicia sesión para consultar el catálogo, modificar su perfil con la contraseña actual y confirmar una compra simulada. El servicio comercial verifica el stock y el precio actuales, guarda el pedido en Oracle y devuelve su número y total. El cliente puede consultar y cancelar sus pedidos.
 - **Administrador**. Crea, edita y elimina productos. También emite códigos de recuperación desde **Administración → Recuperación de cuentas**.
 - **Recuperación**. El administrador entrega el código a la persona que acreditó la cuenta. En **Olvidé mi contraseña**, la persona ingresa su correo, el código y la nueva contraseña. El código vence en 15 minutos y se consume al cambiar la contraseña.
 - **Angular**. La cuadrícula Bootstrap ocupa 12, 6 o 4 columnas por tarjeta según el ancho. El servicio `Tienda` implementa el patrón Fachada. Encapsula HTTP, sesión y operaciones de catálogo, carrito y cuenta para que los componentes se ocupen de la interacción. Los productos, usuarios y artículos del carrito se manejan con listas en Angular. Los dos primeros se cargan desde las API.
@@ -51,29 +52,53 @@ try {
 }
 ```
 
-El código generado incluye `controller` y `service`, un endpoint de estado y una prueba de integración. La entrega contiene una copia generada en `demo-arquetipo/`. Para mostrarla en vivo, ejecuta `.\mvnw.cmd -f demo-arquetipo/pom.xml spring-boot:run` y consulta `GET http://127.0.0.1:8083/api/estado`. Los servicios comerciales siguen siendo usuarios y productos.
+El código generado incluye `controller` y `service`, un endpoint de estado y una prueba de integración. La entrega contiene una copia generada en `demo-arquetipo/`. Para mostrarla en vivo, ejecuta `.\mvnw.cmd -f demo-arquetipo/pom.xml spring-boot:run '-Dspring-boot.run.arguments=--server.port=8084'` y consulta `GET http://127.0.0.1:8084/api/estado`. `pedidos-service` se generó con este arquetipo y se amplió con el catálogo y la compra simulada. Los servicios de usuarios y de administración de productos conservan las capas que veníamos usando. Si quieres ejecutar el proyecto de muestra mientras Docker está activo, usa otro puerto.
 
-## Pruebas y presentación Kaltura
+## Pruebas y cobertura con SonarQube
 
-- Corre `.\mvnw.cmd verify` para las pruebas de ambos servicios. Los tests Maven usan H2. Las colecciones Postman se ejecutan con Oracle activo.
-- En Postman importa `Tienda-Semana2.postman_collection.json` para demostrar el CRUD de ambos servicios y `Tienda-Semana5.postman_collection.json` para demostrar catálogo integrado, perfil, permisos y recuperación. Ejecuta cada colección completa en orden.
-- Para comprobar persistencia, crea un producto de demostración, consulta su ID, reinicia el servicio de productos y consulta de nuevo el mismo ID. Elimina el producto de prueba después.
-- Para grabar en **7 a 10 minutos**, muestra primero la rama y la arquitectura. Luego demuestra el catálogo en móvil, tableta y escritorio, los formularios y ambos roles. Continúa con Postman, la comprobación de Oracle, la generación del arquetipo y el estado de los contenedores.
-- Adjunta el ZIP, el enlace de la rama y la grabación en el AVA.
+Desde la carpeta `frontend`, ejecuta las pruebas de Angular con Chrome local.
+
+```powershell
+npm ci
+npm test
+```
+
+Karma deja `coverage/index.html` y `coverage/lcov.info`. Inicia SonarQube local en `http://localhost:9000`. Si son las primeras pruebas en ese servidor, crea un proyecto con clave `tienda-semana-8` y un token de análisis. En la misma carpeta:
+
+```powershell
+$env:SONAR_HOST_URL = 'http://localhost:9000'
+$env:SONAR_TOKEN = Read-Host 'Token de SonarQube' -MaskInput
+npm run sonar
+Remove-Item Env:SONAR_TOKEN
+```
+
+Abre el proyecto **Tienda Semana 8 - Angular** y revisa **Overall Code → Coverage**. El scanner analiza Angular e importa el LCOV generado por Karma. El código del backend tiene sus propias pruebas Maven.
+
+Si el scanner no puede iniciar su Java descargado en Windows, indica el Java 21 o 25 instalado con `npm run sonar -- '-Dsonar.scanner.skipJreProvisioning=true' '-Dsonar.scanner.javaExePath=C:\ruta\a\java.exe'`.
+
+## Presentación en Kaltura
+
+Graba un video de máximo **10 minutos** y muestra estos pasos con la tienda en marcha.
+
+1. Muestra la rama Git, el patrón Fachada en `tienda.ts` y el arquetipo Maven. Explica qué API atiende cada servicio.
+2. Muestra `docker compose ps` y el catálogo en tres tamaños de pantalla. Como cliente, busca un producto, simula la compra y abre **Mis pedidos**. Muestra las pantallas de registro, recuperación y perfil.
+3. Como administrador, crea o edita un producto, verifica el cambio desde el catálogo y muestra los permisos. En Postman puedes usar las colecciones de Semana 2, 5 y 8. El pedido confirmado queda en Oracle y se puede consultar de nuevo tras reiniciar el servicio comercial.
+4. Ejecuta `npm test` y abre **Overall Code → Coverage** en SonarQube. Adjunta en el AVA el ZIP, el enlace de la rama Git y la grabación.
 
 ## Ejecución alternativa de los backends
 
 ### Organización
 
 - `usuarios-service`: usuarios, contraseñas y emisión de tokens. Puerto 8081.
-- `productos-service`: consulta y gestión de productos. Puerto 8082.
+- `productos-service`: administración de productos. Puerto 8082.
+- `pedidos-service`: catálogo, búsqueda, compra simulada y pedidos. Puerto 8083.
 - `database`: creación de esquemas, tablas, secuencias y datos iniciales.
 - `postman`: colecciones para el CRUD de Semana 2 y los flujos de Semana 5.
 - `scripts`: preparación de Oracle y ejecución.
 
 Cada servicio tiene sus propias capas Controller, Service, Repository, Entity y DTO. Cada uno tiene su propio esquema Oracle. El servicio de productos comprueba la firma del token emitido por usuarios; no consulta las tablas de usuarios.
 
-El proyecto padre permite compilar ambos servicios con un comando. Los dos archivos JAR se ejecutan por separado; dos controladores dentro de una sola aplicación no serían dos microservicios.
+El proyecto padre permite compilar los tres servicios con un comando. Cada uno se ejecuta desde su propio archivo JAR.
 
 ## Herramientas
 
@@ -107,7 +132,7 @@ docker compose start oracle
 
 No elimines el volumen si quieres conservar los datos. No borres `.env`: contiene las claves de los esquemas ya creados. Cambiar el archivo no cambia automáticamente las contraseñas en Oracle.
 
-Si ya tienes otra instancia Oracle, usa `.env.example` como referencia. Para crear los esquemas, ejecuta `00_crear_esquemas.sql` con SYSTEM dentro de la base conectable. En esquemas nuevos, ejecuta `01_usuarios.sql` con TIENDA_USUARIOS y `02_productos.sql` con TIENDA_PRODUCTOS. Aplica `04_recuperacion.sql` con TIENDA_USUARIOS y `05_catalogo_utf8.sql` con TIENDA_PRODUCTOS.
+Si ya tienes otra instancia Oracle, usa `.env.example` como referencia. Para crear los esquemas, ejecuta `00_crear_esquemas.sql` con SYSTEM dentro de la base conectable. En esquemas nuevos, ejecuta `01_usuarios.sql` con TIENDA_USUARIOS y `02_productos.sql` con TIENDA_PRODUCTOS. Aplica `04_recuperacion.sql` con TIENDA_USUARIOS, `05_catalogo_utf8.sql` con TIENDA_PRODUCTOS y `06_pedidos.sql` con TIENDA_PEDIDOS.
 
 ## Conectar SQL Developer
 
