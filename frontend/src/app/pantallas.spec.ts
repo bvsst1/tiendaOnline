@@ -203,6 +203,7 @@ describe('Pantallas de la tienda', () => {
     await vista.whenStable();
     expect(pantalla.usuarios()).toEqual([cliente]);
     expect(pantalla.productos()).toEqual([mouse]);
+    vista.detectChanges();
 
     const formulario = vista.nativeElement.querySelector('form');
     await pantalla.guardar(formulario);
@@ -214,6 +215,7 @@ describe('Pantallas de la tienda', () => {
     tienda.guardarProducto.and.resolveTo(teclado);
     await pantalla.guardar(formulario);
     expect(pantalla.productos()).toEqual([mouse, teclado]);
+    vista.detectChanges();
 
     pantalla.editar(mouse, vista.nativeElement.querySelector('#producto-nombre'));
     const editado = { ...mouse, stock: 5 };
