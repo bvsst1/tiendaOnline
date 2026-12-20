@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -29,12 +30,21 @@ public class PedidoService {
     private final PedidoRepository pedidos;
     private final RestClient productos;
 
+    @Autowired
     public PedidoService(PedidoRepository pedidos, @Value("${tienda.productos.url}") String url) {
+        this(pedidos, clienteDeProductos(url));
+    }
+
+    PedidoService(PedidoRepository pedidos, RestClient productos) {
         this.pedidos = pedidos;
+        this.productos = productos;
+    }
+
+    private static RestClient clienteDeProductos(String url) {
         var conexion = new SimpleClientHttpRequestFactory();
         conexion.setConnectTimeout(Duration.ofSeconds(3));
         conexion.setReadTimeout(Duration.ofSeconds(5));
-        this.productos = RestClient.builder().baseUrl(url).requestFactory(conexion).build();
+        return RestClient.builder().baseUrl(url).requestFactory(conexion).build();
     }
 
     public PedidoResponse confirmar(Long cliente, String token, PedidoRequest solicitud) {

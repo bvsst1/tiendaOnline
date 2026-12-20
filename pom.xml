@@ -3,7 +3,32 @@
   <modelVersion>4.0.0</modelVersion>
   <parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>3.5.7</version><relativePath/></parent>
   <groupId>cl.duoc.tienda</groupId><artifactId>tienda</artifactId><version>1.0.0</version><packaging>pom</packaging>
-  <name>Tienda Semana 8</name>
+  <name>Tienda Semana 9 - Backend</name>
   <properties><java.version>17</java.version></properties>
   <modules><module>usuarios-service</module><module>productos-service</module><module>pedidos-service</module></modules>
+  <profiles>
+    <profile>
+      <id>cobertura</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.jacoco</groupId>
+            <artifactId>jacoco-maven-plugin</artifactId>
+            <version>0.8.14</version>
+            <executions>
+              <execution>
+                <id>preparar-cobertura</id>
+                <goals><goal>prepare-agent</goal></goals>
+              </execution>
+              <execution>
+                <id>reporte-cobertura</id>
+                <phase>verify</phase>
+                <goals><goal>report</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

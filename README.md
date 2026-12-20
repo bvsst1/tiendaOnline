@@ -1,6 +1,6 @@
 # Tienda en línea de accesorios de computación
 
-Sumativa 3 de Desarrollo Full Stack III. La tienda integra Angular, tres servicios Spring Boot y Oracle Free local. El foro de Semana 8 permite usar Oracle local y ejecutar la aplicación dockerizada en el equipo.
+Evaluación Final Transversal de Desarrollo Full Stack III. La tienda integra Angular, tres servicios Spring Boot y Oracle Free local. Se ejecuta con Docker Compose en el equipo, siguiendo la indicación del profesor para la EFT.
 
 ## Ejecutar con Docker Desktop
 
@@ -63,7 +63,7 @@ npm ci
 npm test
 ```
 
-Karma deja `coverage/index.html` y `coverage/lcov.info`. Inicia SonarQube local en `http://localhost:9000`. Si son las primeras pruebas en ese servidor, crea un proyecto con clave `tienda-semana-8` y un token de análisis. En la misma carpeta:
+Karma deja `coverage/index.html` y `coverage/lcov.info`. Inicia SonarQube local en `http://localhost:9000` y usa un token con permiso para analizar el proyecto `tienda-semana-9-frontend`. Ejecuta lo siguiente en la misma carpeta.
 
 ```powershell
 $env:SONAR_HOST_URL = 'http://localhost:9000'
@@ -72,18 +72,30 @@ npm run sonar
 Remove-Item Env:SONAR_TOKEN
 ```
 
-Abre el proyecto **Tienda Semana 8 - Angular** y revisa **Overall Code → Coverage**. El scanner analiza Angular e importa el LCOV generado por Karma. El código del backend tiene sus propias pruebas Maven.
+Abre **Tienda Semana 9 - Angular** y revisa **Overall Code → Coverage**. SonarQube importa el LCOV generado por Karma.
 
 Si el scanner no puede iniciar su Java descargado en Windows, indica el Java 21 o 25 instalado con `npm run sonar -- '-Dsonar.scanner.skipJreProvisioning=true' '-Dsonar.scanner.javaExePath=C:\ruta\a\java.exe'`.
 
+Para el backend, usa Java 21 o 25 y ejecuta desde la raíz. JaCoCo genera `target/site/jacoco/jacoco.xml` y un informe HTML en cada microservicio. Las pruebas Java usan H2 y respuestas simuladas de las dependencias. Oracle se usa al ejecutar la tienda con Docker.
+
+```powershell
+.\mvnw.cmd clean verify -Pcobertura
+$env:SONAR_HOST_URL = 'http://localhost:9000'
+$env:SONAR_TOKEN = Read-Host 'Token de SonarQube para el backend' -MaskInput
+.\mvnw.cmd -Pcobertura verify org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar '-Dsonar.projectKey=tienda-semana-9-backend' '-Dsonar.scanner.skipJreProvisioning=true'
+Remove-Item Env:SONAR_TOKEN
+```
+
+En **Tienda Semana 9 - Backend**, revisa la cobertura general de los tres módulos. La EFT pide al menos **80 % en Angular y 80 % en el backend**. El ZIP incluye ambos resultados en `evidencias`.
+
 ## Presentación en Kaltura
 
-Graba un video de máximo **10 minutos** y muestra estos pasos con la tienda en marcha.
+Graba un video de **10 a 15 minutos** y muestra estos pasos con la tienda en marcha.
 
 1. Muestra la rama Git, el patrón Fachada en `tienda.ts` y el arquetipo Maven. Explica qué API atiende cada servicio.
 2. Muestra `docker compose ps` y el catálogo en tres tamaños de pantalla. Como cliente, busca un producto, simula la compra y abre **Mis pedidos**. Muestra las pantallas de registro, recuperación y perfil.
 3. Como administrador, crea o edita un producto, verifica el cambio desde el catálogo y muestra los permisos. En Postman puedes usar las colecciones de Semana 2, 5 y 8. El pedido confirmado queda en Oracle y se puede consultar de nuevo tras reiniciar el servicio comercial.
-4. Ejecuta `npm test` y abre **Overall Code → Coverage** en SonarQube. Adjunta en el AVA el ZIP, el enlace de la rama Git y la grabación.
+4. Muestra la ejecución de `npm test` y `.\mvnw.cmd verify -Pcobertura`. Abre **Overall Code → Coverage** en los dos proyectos de SonarQube. Adjunta en el AVA el ZIP, el enlace de la rama Git y la grabación.
 
 ## Ejecución alternativa de los backends
 
